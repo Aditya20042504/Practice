@@ -23,14 +23,15 @@ public class EnrollmentRepository : IEnrollmentRepository
     public async Task<List<Enrollment>> GetStudentEnrollmentsAsync(Guid studentId)
     {
         return await _context.Enrollments
-            .Where(e => e.StudentId == studentId && e.Status == "active")
+            .Where(e => e.StudentId == studentId)
+            .Include(e => e.Course)
             .ToListAsync();
     }
 
     public async Task<List<Course>> GetStudentCoursesAsync(Guid studentId)
     {
         return await _context.Enrollments
-            .Where(e => e.StudentId == studentId && e.Status == "active")
+            .Where(e => e.StudentId == studentId)
             .Include(e => e.Course)
             .Select(e => e.Course!)
             .ToListAsync();

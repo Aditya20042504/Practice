@@ -86,6 +86,17 @@ public class LiveSessionsController : ControllerBase
     [Authorize(Roles = "admin")]
     public async Task<IActionResult> Create([FromForm] LiveSessionCreateDto dto)
     {
+        // Validation: Start time must be in the future
+        if (dto.StartTime < DateTime.UtcNow.AddMinutes(-1))
+        {
+            return BadRequest(new { error = "Start time cannot be in the past." });
+        }
+
+        // Validation: End time must be after start time
+        if (dto.EndTime <= dto.StartTime)
+        {
+            return BadRequest(new { error = "End time must be after the start time." });
+        }
         string videoUrl = dto.VideoUrl ?? "";
         string thumbnailUrl = dto.ThumbnailUrl ?? "";
         var uploadCourseId = dto.CourseId ?? 0; // ensure non-null for uploader
@@ -156,6 +167,16 @@ public class LiveSessionsController : ControllerBase
     [Authorize(Roles = "admin")]
     public async Task<IActionResult> Update(int id, [FromForm] LiveSessionUpdateDto dto)
     {
+        // Validation: End time must be after start time
+        if (dto.EndTime <= dto.StartTime)
+        {
+            return BadRequest(new { error = "End time must be after the start time." });
+        }
+        
+        // Note: We don't strictly enforce future StartTime on Update, 
+        // in case the admin is correcting an ongoing or recently finished session (e.g. extending time).
+        // But we could if needed.
+
         var existing = await _db.LiveSessions.FindAsync(id);
         if (existing == null) return NotFound();
 

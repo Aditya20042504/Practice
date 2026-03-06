@@ -32,6 +32,24 @@ public class StudentsController : ControllerBase
 			return Unauthorized("Invalid token");
 
 		var s = await _students.GetByUserIdAsync(userId, ct);
+		
+		if (s is null)
+		{
+			// Auto-create basic profile if missing (e.g. for users created before auto-creation was added)
+			// But we need the Name and Email. We can get them from Claims.
+			var name = User.FindFirstValue(ClaimTypes.Name) ?? "Student";
+			var email = User.FindFirstValue(ClaimTypes.Email) ?? "";
+
+			s = new Student
+			{
+				UserId = userId,
+				FullName = name,
+				Email = email
+			};
+			await _students.AddAsync(s, ct);
+			s = await _students.GetByUserIdAsync(userId, ct); // Re-fetch to get User relation
+		}
+
 		if (s is null) return NotFound("Student profile not found");
 
 		return Ok(ToMeDto(s));
@@ -63,7 +81,10 @@ public class StudentsController : ControllerBase
 			};
 
 			await _students.AddAsync(s, ct);
+			s = await _students.GetByUserIdTrackedAsync(userId, ct);
 		}
+
+		if (s is null) return NotFound("Failed to initialize student profile");
 
 		// Update only non-null fields
 		if (req.FullName is not null) s.FullName = req.FullName;
@@ -84,7 +105,8 @@ public class StudentsController : ControllerBase
 
 		await _students.SaveChangesAsync(ct);
 
-		return Ok(ToMeDto(s));
+		var reloaded = await _students.GetByUserIdAsync(userId, ct);
+		return Ok(ToMeDto(reloaded ?? s));
 	}
 
 	private static StudentMeResponseDto ToMeDto(Student s) => new()
@@ -101,7 +123,8 @@ public class StudentsController : ControllerBase
 		GuardianName = s.GuardianName,
 		GuardianPhone = s.GuardianPhone,
 		GuardianEmail = s.GuardianEmail,
-		GuardianAddress = s.GuardianAddress
+		GuardianAddress = s.GuardianAddress,
+		RegistrationDate = s.User?.CreatedAt.ToString("yyyy-MM-dd") ?? "—"
 	};
 
 	// ✅ NEW: Enroll in a course
@@ -138,7 +161,6 @@ public class StudentsController : ControllerBase
 		return Ok(new { message = "Enrolled successfully" });
 	}
 
-	// ✅ NEW: Get enrolled courses for current student
 	[Authorize]
 	[HttpGet("me/courses")]
 	public async Task<ActionResult<List<CourseDto>>> GetEnrolledCourses(CancellationToken ct)
@@ -153,20 +175,20 @@ public class StudentsController : ControllerBase
 		if (student is null)
 			return NotFound("Student profile not found");
 
-		var courses = await _enrollments.GetStudentCoursesAsync(student.Id);
-		var courseDtos = courses.Select(c => new CourseDto
+		var enrollments = await _enrollments.GetStudentEnrollmentsAsync(student.Id);
+		var courseDtos = enrollments.Select(e => new CourseDto
 		{
-			Id = c.Id,
-			Title = c.Title,
-			Slug = c.Slug,
-			Summary = c.Summary,
-			Description = c.Description,
-			Thumbnail = c.Thumbnail,
-			Categories = c.Categories,
-			Duration = c.Duration,
-			Level = c.Level,
-			Price = c.Price,
-			Status = c.Status
+			Id = e.Course!.Id,
+			Title = e.Course.Title,
+			Slug = e.Course.Slug,
+			Summary = e.Course.Summary,
+			Description = e.Course.Description,
+			Thumbnail = e.Course.Thumbnail,
+			Categories = e.Course.Categories,
+			Duration = e.Course.Duration,
+			Level = e.Course.Level,
+			Price = e.Course.Price,
+			Status = e.Status // Now using enrollment status
 		}).ToList();
 
 		return Ok(courseDtos);

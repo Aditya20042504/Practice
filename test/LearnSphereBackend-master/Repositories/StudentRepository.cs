@@ -47,25 +47,25 @@ namespace MyProject.Api.Repositories
 		// Default: no-tracking
 		public async Task<Student?> GetByUserIdAsync(Guid userId)
 		{
-			return await _db.Students.AsNoTracking().FirstOrDefaultAsync(s => s.UserId == userId);
+			return await _db.Students.AsNoTracking().Include(s => s.User).FirstOrDefaultAsync(s => s.UserId == userId);
 		}
 
 		public async Task<Student?> GetByUserIdAsync(Guid userId, CancellationToken ct)
 		{
-			return await _db.Students.AsNoTracking().FirstOrDefaultAsync(s => s.UserId == userId, ct);
+			return await _db.Students.AsNoTracking().Include(s => s.User).FirstOrDefaultAsync(s => s.UserId == userId, ct);
 		}
 
 		// With tracking switch
 		public async Task<Student?> GetByUserIdAsync(Guid userId, bool asNoTracking)
 		{
-			var query = _db.Students.AsQueryable();
+			var query = _db.Students.Include(s => s.User).AsQueryable();
 			if (asNoTracking) query = query.AsNoTracking();
 			return await query.FirstOrDefaultAsync(s => s.UserId == userId);
 		}
 
 		public async Task<Student?> GetByUserIdAsync(Guid userId, bool asNoTracking, CancellationToken ct)
 		{
-			var query = _db.Students.AsQueryable();
+			var query = _db.Students.Include(s => s.User).AsQueryable();
 			if (asNoTracking) query = query.AsNoTracking();
 			return await query.FirstOrDefaultAsync(s => s.UserId == userId, ct);
 		}
@@ -73,12 +73,12 @@ namespace MyProject.Api.Repositories
 		// Explicit tracked (good for updates)
 		public async Task<Student?> GetByUserIdTrackedAsync(Guid userId)
 		{
-			return await _db.Students.FirstOrDefaultAsync(s => s.UserId == userId);
+			return await _db.Students.Include(s => s.User).FirstOrDefaultAsync(s => s.UserId == userId);
 		}
 
 		public async Task<Student?> GetByUserIdTrackedAsync(Guid userId, CancellationToken ct)
 		{
-			return await _db.Students.FirstOrDefaultAsync(s => s.UserId == userId, ct);
+			return await _db.Students.Include(s => s.User).FirstOrDefaultAsync(s => s.UserId == userId, ct);
 		}
 
 		// -----------------------

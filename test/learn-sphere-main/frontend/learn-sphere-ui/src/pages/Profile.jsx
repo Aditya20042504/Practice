@@ -18,6 +18,9 @@ export const Profile = () => {
     guardianEmail: "",
     guardianAddress: "",
   });
+  const [registrationDate, setRegistrationDate] = useState(
+    () => localStorage.getItem("studentRegistrationDate") || "—",
+  );
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -25,6 +28,13 @@ export const Profile = () => {
       try {
         const res = await getMeApi();
         const data = res.data;
+        console.log("Profile data:", data);
+
+        const date = data.registrationDate || data.RegistrationDate || "—";
+        setRegistrationDate(date);
+        if (date !== "—") {
+          localStorage.setItem("studentRegistrationDate", date);
+        }
 
         localStorage.setItem("studentName", data.fullName || "");
         localStorage.setItem("studentDob", data.dateOfBirth || "");
@@ -73,7 +83,7 @@ export const Profile = () => {
   const stats = [
     { label: "Course", value: course || "Not set" },
     { label: "Year", value: year || "Not set" },
-    { label: "Enrolled", value: "2025-01-01" },
+    { label: "Enrolled", value: registrationDate },
   ];
 
   return (

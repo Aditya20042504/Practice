@@ -47,10 +47,24 @@ const LiveSessionManager = () => {
     e.preventDefault();
     try {
       const data = new FormData();
+      const start = new Date(formData.startTime);
+      const end = new Date(formData.endTime);
+      const now = new Date();
+
+      if (!editingSession && start < new Date(now.getTime() - 60000)) {
+        toast.error("Start time cannot be in the past");
+        return;
+      }
+
+      if (end <= start) {
+        toast.error("End time must be after start time");
+        return;
+      }
+
       data.append("title", formData.title);
       data.append("description", formData.description || "");
-      data.append("startTime", new Date(formData.startTime).toISOString());
-      data.append("endTime", new Date(formData.endTime).toISOString());
+      data.append("startTime", start.toISOString());
+      data.append("endTime", end.toISOString());
       if (formData.courseId) data.append("courseId", formData.courseId);
 
       if (formData.videoFile) {
@@ -184,11 +198,10 @@ const LiveSessionManager = () => {
             handleFile(e.dataTransfer.files[0]);
           }}
           onClick={() => inputRef.current?.click()}
-          className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-all ${
-            dragActive
+          className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-all ${dragActive
               ? "border-indigo-500 bg-indigo-500/10"
               : "border-white/10 hover:border-white/20 hover:bg-white/5"
-          }`}
+            }`}
         >
           <input
             type="file"
@@ -382,6 +395,7 @@ const LiveSessionManager = () => {
                   style={{ colorScheme: "dark" }}
                   className="w-full bg-black border border-white/10 rounded-xl p-3 focus:border-indigo-500 outline-none transition"
                   value={formData.startTime}
+                  min={toLocalISOString(new Date().toISOString())}
                   onChange={(e) =>
                     setFormData({ ...formData, startTime: e.target.value })
                   }
@@ -398,6 +412,7 @@ const LiveSessionManager = () => {
                   style={{ colorScheme: "dark" }}
                   className="w-full bg-black border border-white/10 rounded-xl p-3 focus:border-indigo-500 outline-none transition"
                   value={formData.endTime}
+                  min={formData.startTime || toLocalISOString(new Date().toISOString())}
                   onChange={(e) =>
                     setFormData({ ...formData, endTime: e.target.value })
                   }

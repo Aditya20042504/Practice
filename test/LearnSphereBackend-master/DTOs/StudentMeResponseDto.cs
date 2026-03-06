@@ -17,4 +17,5 @@ public class StudentMeResponseDto
 	public string? GuardianPhone { get; set; }
 	public string? GuardianEmail { get; set; }
 	public string? GuardianAddress { get; set; }
+	public string RegistrationDate { get; set; } = "";
 }

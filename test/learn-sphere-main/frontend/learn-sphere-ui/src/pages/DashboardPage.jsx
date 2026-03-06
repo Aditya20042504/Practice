@@ -24,7 +24,7 @@ export const DashboardPage = () => {
   try {
     const user = JSON.parse(localStorage.getItem("learnsphere_user") ?? "null");
     if (user?.name) name = user.name;
-  } catch {}
+  } catch { }
 
   const sidebarShellRef = useRef(null);
   const [sidebarWidth, setSidebarWidth] = useState(0);
@@ -130,8 +130,8 @@ export const DashboardPage = () => {
     const s = String(isoString);
     const normalized =
       s.includes("Z") ||
-      s.includes("+") ||
-      (s.includes("-") && s.indexOf("-", 5) > 0)
+        s.includes("+") ||
+        (s.includes("-") && s.indexOf("-", 5) > 0)
         ? s
         : s + "Z";
     return new Date(normalized);
@@ -297,11 +297,10 @@ export const DashboardPage = () => {
                           }
                           window.location.href = `/session/${s.id}`;
                         }}
-                        className={`rounded-lg px-2 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-semibold text-white transition-all ${
-                          s.isEnded
+                        className={`rounded-lg px-2 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-semibold text-white transition-all ${s.isEnded
                             ? "bg-white/5 border border-white/10 hover:bg-white/10 text-white/60"
                             : "bg-gradient-to-tr from-indigo-600 to-blue-500 hover:opacity-90 shadow-md"
-                        }`}
+                          }`}
                       >
                         {s.isEnded
                           ? "View Recording"
@@ -360,8 +359,11 @@ export const DashboardPage = () => {
                           View Details →
                         </span>
                         {enrolled.some((ec) => ec.id == c.id) && (
-                          <span className="rounded-full px-2 py-0.5 text-[9px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 uppercase tracking-tighter">
-                            Enrolled
+                          <span className={`rounded-full px-2 py-0.5 text-[9px] font-black border uppercase tracking-tighter ${enrolled.find((ec) => ec.id == c.id)?.status === "Completed"
+                              ? "bg-amber-500/20 text-amber-400 border-amber-500/30"
+                              : "bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                            }`}>
+                            {enrolled.find((ec) => ec.id == c.id)?.status === "Completed" ? "Completed" : "Enrolled"}
                           </span>
                         )}
                       </div>
